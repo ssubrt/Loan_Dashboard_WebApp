@@ -1,0 +1,80 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id          String   @id @default(cuid())
+  email       String   @unique
+  password    String // Hashed password
+  displayName String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  chatMessages ChatMessage[]
+
+  @@map("users")
+}
+
+model LoanProduct {
+  id                String   @id @default(cuid())
+  name              String
+  bank              String
+  type              LoanType
+  rateAPR           Float
+  minIncome         Float
+  minCreditScore    Int
+  tenureMinMonths   Int      @default(6)
+  tenureMaxMonths   Int      @default(60)
+  processingFeePct  Float    @default(0)
+  prepaymentAllowed Boolean  @default(true)
+  disbursalSpeed    String   @default("standard")
+  docsLevel         String   @default("standard")
+  summary           String?
+  features          Json?    @default("[]")
+  faq               Json?    @default("[]")
+  terms             Json?    @default("{}")
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  chatMessages ChatMessage[]
+
+  @@map("loan_products")
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String
+  productId String
+  role      ChatRole
+  content   String
+  createdAt DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product LoanProduct @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([productId])
+  @@map("chat_messages")
+}
+
+enum LoanType {
+  PERSONAL
+  EDUCATION
+  VEHICLE
+  HOME
+  CREDIT_LINE
+  DEBT_CONSOLIDATION
+}
+
+enum ChatRole {
+  user
+  assistant
+}
